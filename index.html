@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vollständiges Sonnensystem mit strahlender Sonne - Three.js</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #333;
+            max-width: 250px;
+        }
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 12px;
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        #planet-buttons {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .planet-btn {
+            display: block;
+            margin: 3px 0;
+            padding: 8px 16px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            border: 2px solid #555;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 140px;
+            text-align: center;
+        }
+        .planet-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: #777;
+            transform: scale(1.05);
+        }
+        .planet-btn.active {
+            background: rgba(74,144,226,0.6);
+            border-color: #4A90E2;
+            box-shadow: 0 0 15px rgba(74,144,226,0.5);
+        }
+        .planet-section {
+            border-top: 1px solid #444;
+            margin-top: 5px;
+            padding-top: 5px;
+        }
+        #loading-status {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: white;
+            font-size: 12px;
+            background: rgba(0,0,0,0.8);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 100;
+            max-width: 200px;
+        }
+        .texture-item {
+            font-size: 10px;
+            margin: 2px 0;
+        }
+        .loaded { color: #4CAF50; }
+        .failed { color: #F44336; }
+        .loading { color: #FFC107; }
+        
+        #toggle-controls {
+            position: absolute;
+            top: 50%;
+            left: 10px;
+            transform: translateY(-50%);
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        
+        .toggle-btn {
+            display: block;
+            margin: 5px 0;
+            padding: 8px 12px;
+            background: rgba(40,40,40,0.9);
+            color: white;
+            border: 2px solid #666;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 120px;
+            text-align: center;
+        }
+        
+        .toggle-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: #888;
+        }
+        
+        .toggle-btn.enabled {
+            background: rgba(76,175,80,0.6);
+            border-color: #4CAF50;
+            box-shadow: 0 0 10px rgba(76,175,80,0.3);
+        }
+        
+        .toggle-btn.disabled {
+            background: rgba(244,67,54,0.6);
+            border-color: #F44336;
+            box-shadow: 0 0 10px rgba(244,67,54,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <div><strong>🌞 Strahlende Sonne</strong></div>
+        <div>🎯 Fokus: <span id="current-focus">Erde</span></div>
+        <div>📏 Distanz: <span id="camera-distance">25</span> Einheiten</div>
+        <div>🏃 Geschwindigkeit: <span id="speed-factor">1x</span></div>
+    </div>
+    <div id="controls">
+        <div><strong>Steuerung:</strong></div>
+        <div>🖱️ Maus: Kamera bewegen</div>
+        <div>🎯 Mausrad: Zoom</div>
+        <div>⌨️ R: Orbit-Spuren ein/aus</div>
+        <div>⌨️ +/-: Geschwindigkeit ändern</div>
+        <div>⌨️ Space: Pause</div>
+        <div>⌨️ C: Erdwolken ein/aus</div>
+        <div>⌨️ V: Venus Atmosphäre ein/aus</div>
+    </div>
+    
+    <div id="toggle-controls">
+        <div><strong>🌍 Atmosphären:</strong></div>
+        <button class="toggle-btn enabled" id="clouds-toggle" onclick="toggleEarthClouds()">
+            ☁️ Erdwolken: EIN
+        </button>
+        <button class="toggle-btn enabled" id="venus-atmo-toggle" onclick="toggleVenusAtmosphere()">
+            🌫️ Venus Atmo: EIN
+        </button>
+        <button class="toggle-btn enabled" id="earth-atmo-toggle" onclick="toggleEarthAtmosphere()">
+            🌀 Erd Atmo: EIN
+        </button>
+        <button class="toggle-btn enabled" id="rings-toggle" onclick="toggleRings()">
+            💍 Ringe: EIN
+        </button>
+        <button class="toggle-btn enabled" id="orbits-toggle" onclick="toggleOrbitTrails()">
+            🛤️ Orbit-Spuren: EIN
+        </button>
+    </div>
+    
+    <div id="loading-status">
+        <div><strong>🌍 Textur Status:</strong></div>
+        <div id="texture-list"></div>
+    </div>
+    <div id="planet-buttons">
+        <button class="planet-btn" onclick="focusOnSun()">☀️ Sonne</button>
+        <div class="planet-section">
+            <button class="planet-btn" onclick="focusOnMercury()">☿️ Merkur</button>
+            <button class="planet-btn" onclick="focusOnVenus()">♀️ Venus</button>
+            <button class="planet-btn active" onclick="focusOnEarth()">🌍 Erde</button>
+            <button class="planet-btn" onclick="focusOnMoon()">🌙 Mond</button>
+            <button class="planet-btn" onclick="focusOnMars()">♂️ Mars</button>
+        </div>
+        <div class="planet-section">
+            <button class="planet-btn" onclick="focusOnJupiter()">🪐 Jupiter</button>
+            <button class="planet-btn" onclick="focusOnSaturn()">🪐 Saturn</button>
+            <button class="planet-btn" onclick="focusOnUranus()">🔵 Uranus</button>
+            <button class="planet-btn" onclick="focusOnNeptune()">🔵 Neptun</button>
+        </div>
+        <div class="planet-section">
+            <button class="planet-btn" onclick="viewInner()">🌍 Innere Planeten</button>
+            <button class="planet-btn" onclick="viewOuter()">🪐 Äußere Planeten</button>
+            <button class="planet-btn" onclick="viewAll()">🌌 Übersicht</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Szene, Kamera und Renderer erstellen
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 50000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.gammaOutput = true;
+        renderer.gammaFactor = 2.2;
+        document.body.appendChild(renderer.domElement);
+
+        // Realistische Planetendaten
+        const PLANET_DATA = {
+            sun: { radius: 30, distance: 0, speed: 0, color: 0xFFFFFF },
+            mercury: { radius: 1, distance: 80, speed: 0.02, color: 0x8C7853 },
+            venus: { radius: 2, distance: 120, speed: 0.015, color: 0xFFE5B4 },
+            earth: { radius: 2.2, distance: 160, speed: 0.01, color: 0x4A90E2 },
+            mars: { radius: 1.5, distance: 220, speed: 0.008, color: 0xCD5C5C },
+            jupiter: { radius: 12, distance: 400, speed: 0.004, color: 0xD2691E },
+            saturn: { radius: 10, distance: 600, speed: 0.003, color: 0xF4A460 },
+            uranus: { radius: 5, distance: 800, speed: 0.002, color: 0x4FD0E3 },
+            neptune: { radius: 4.8, distance: 1000, speed: 0.0015, color: 0x4169E1 }
+        };
+
+        // Toggle-Status
+        let atmosphereSettings = {
+            earthClouds: true,
+            venusAtmosphere: true,
+            earthAtmosphere: true,
+            rings: true,
+            orbitTrails: true
+        };
+
+        // Texturen laden
+        const textureLoader = new THREE.TextureLoader();
+        const textureStatus = {};
+
+        function updateTextureStatus(name, status) {
+            textureStatus[name] = status;
+            const textureList = document.getElementById('texture-list');
+            textureList.innerHTML = '';
+            
+            Object.keys(textureStatus).forEach(textureName => {
+                const div = document.createElement('div');
+                div.className = `texture-item ${textureStatus[textureName]}`;
+                const emoji = textureStatus[textureName] === 'loaded' ? '✅' : 
+                             textureStatus[textureName] === 'failed' ? '❌' : '⏳';
+                div.textContent = `${emoji} ${textureName}`;
+                textureList.appendChild(div);
+            });
+        }
+
+        // ⭐ TEXTUREN: Lokale + Externe URLs für Erde und Mond
+        const LOCAL_TEXTURES = {
+            sun: './textures/sun_2k.jpg',
+            mercury: './textures/mercury_2k.jpg',
+            venus: './textures/venus_2k.jpg',
+            mars: './textures/mars_2k.jpg',
+            jupiter: './textures/jupiter_2k.jpg',
+            saturn: './textures/saturn_2k.jpg',
+            uranus: './textures/uranus_2k.jpg',
+            neptune: './textures/neptune_2k.jpg',
+            earth_clouds: './textures/earth_clouds_2k.jpg',
+            venus_atmosphere: './textures/venus_atmosphere_2k.jpg',
+            saturn_rings: './textures/saturn_rings_2k.png'  // ⭐ Zurück zu PNG
+        };
+
+        // ⭐ EXTERNE URLs für Erde und Mond (3 Dateien für Erde)
+        const EXTERNAL_TEXTURES = {
+            earth: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_atmos_2048.jpg',
+            earth_bump: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_normal_2048.jpg',
+            earth_specular: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/earth_specular_2048.jpg',
+            moon: 'https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/textures/planets/moon_1024.jpg'
+        };
+
+        // Planeten-Objekte ZUERST deklarieren
+        const planets = {};
+        const orbitTrails = {};
+
+        // Backup-Texturen
+        function createHighQualityBackupTexture(textureType) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            switch(textureType) {
+                case 'earth_clouds':
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    for (let i = 0; i < 200; i++) {
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height;
+                        const size = 20 + Math.random() * 80;
+                        const opacity = 0.3 + Math.random() * 0.7;
+                        
+                        ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                        ctx.beginPath();
+                        ctx.arc(x, y, size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+                    
+                case 'venus_atmosphere':
+                    const venusGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                    venusGradient.addColorStop(0, 'rgba(255, 248, 220, 0.9)');
+                    venusGradient.addColorStop(1, 'rgba(210, 180, 140, 0.9)');
+                    ctx.fillStyle = venusGradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    break;
+                    
+                case 'sun':
+                    // Sonne Backup-Textur (orange-gelb Gradients)
+                    const sunGradient = ctx.createRadialGradient(
+                        canvas.width/2, canvas.height/2, 0,
+                        canvas.width/2, canvas.height/2, canvas.width/2
+                    );
+                    sunGradient.addColorStop(0, '#FFFF00');    // Gelbes Zentrum
+                    sunGradient.addColorStop(0.3, '#FFA500');  // Orange
+                    sunGradient.addColorStop(0.7, '#FF4500');  // Rot-Orange
+                    sunGradient.addColorStop(1, '#DC143C');    // Dunkelrot am Rand
+                    ctx.fillStyle = sunGradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Sonnenflecken für Textur
+                    for (let i = 0; i < 100; i++) {
+                        const x = Math.random() * canvas.width;
+                        const y = Math.random() * canvas.height;
+                        const size = 5 + Math.random() * 20;
+                        ctx.fillStyle = `rgba(200, 100, 0, ${0.3 + Math.random() * 0.4})`;
+                        ctx.beginPath();
+                        ctx.arc(x, y, size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    break;
+                    
+                case 'saturn_rings':
+                    // ⭐ SATURN RINGE für PNG (konzentrische Kreise)
+                    canvas.width = 1024;
+                    canvas.height = 1024;
+                    
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    
+                    // Transparenter Hintergrund
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Konzentrische Ring-Zonen (wie echte Saturn-Ringe)
+                    const rings = [
+                        { inner: 120, outer: 160, color: [180, 160, 140], alpha: 0.6 }, // D Ring
+                        { inner: 170, outer: 240, color: [200, 180, 160], alpha: 0.8 }, // C Ring  
+                        { inner: 250, outer: 340, color: [240, 220, 200], alpha: 1.0 }, // B Ring (hellster)
+                        { inner: 350, outer: 365, color: [120, 100, 80], alpha: 0.3 },  // Cassini Division
+                        { inner: 370, outer: 420, color: [220, 200, 180], alpha: 0.9 }  // A Ring
+                    ];
+                    
+                    rings.forEach(ring => {
+                        // Ring-Basis mit radialer Struktur
+                        const gradient = ctx.createRadialGradient(
+                            centerX, centerY, ring.inner,
+                            centerX, centerY, ring.outer
+                        );
+                        gradient.addColorStop(0, `rgba(${ring.color.join(',')}, 0)`);
+                        gradient.addColorStop(0.1, `rgba(${ring.color.join(',')}, ${ring.alpha})`);
+                        gradient.addColorStop(0.9, `rgba(${ring.color.join(',')}, ${ring.alpha})`);
+                        gradient.addColorStop(1, `rgba(${ring.color.join(',')}, 0)`);
+                        
+                        ctx.fillStyle = gradient;
+                        ctx.beginPath();
+                        ctx.arc(centerX, centerY, ring.outer, 0, Math.PI * 2);
+                        ctx.arc(centerX, centerY, ring.inner, 0, Math.PI * 2, true);
+                        ctx.fill();
+                        
+                        // Ring-Partikel für Struktur
+                        for (let i = 0; i < 200; i++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const radius = ring.inner + Math.random() * (ring.outer - ring.inner);
+                            const x = centerX + Math.cos(angle) * radius;
+                            const y = centerY + Math.sin(angle) * radius;
+                            
+                            ctx.fillStyle = `rgba(${ring.color.join(',')}, ${ring.alpha * 0.4})`;
+                            ctx.beginPath();
+                            ctx.arc(x, y, 0.5 + Math.random() * 1.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    });
+                    break;
+                    
+                default:
+                    ctx.fillStyle = '#666666';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    break;
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const planetTextures = {};
+
+        function loadLocalTexture(textureName, textureKey = null) {
+            const displayName = textureKey ? textureKey.replace('_', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : 
+                              textureName.charAt(0).toUpperCase() + textureName.slice(1);
+            updateTextureStatus(displayName, 'loading');
+            
+            const backupTexture = createHighQualityBackupTexture(textureKey || textureName);
+            planetTextures[textureKey || textureName] = backupTexture;
+            
+            textureLoader.load(
+                LOCAL_TEXTURES[textureKey || textureName],
+                (texture) => {
+                    planetTextures[textureKey || textureName] = texture;
+                    updateTextureStatus(displayName, 'loaded');
+                    updatePlanetTexture(textureKey || textureName, texture);
+                },
+                undefined,
+                () => updateTextureStatus(displayName, 'failed')
+            );
+        }
+
+        // ⭐ NEUE FUNKTION: Externe Texturen laden
+        function loadExternalTexture(textureName) {
+            const displayName = textureName.replace('_', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+            updateTextureStatus(displayName, 'loading');
+            
+            const backupTexture = createHighQualityBackupTexture(textureName);
+            planetTextures[textureName] = backupTexture;
+            
+            textureLoader.load(
+                EXTERNAL_TEXTURES[textureName],
+                (texture) => {
+                    planetTextures[textureName] = texture;
+                    updateTextureStatus(displayName, 'loaded');
+                    updatePlanetTexture(textureName, texture);
+                    console.log(`✅ ${displayName} externe Textur geladen`);
+                },
+                undefined,
+                (error) => {
+                    updateTextureStatus(displayName, 'failed');
+                    console.log(`❌ ${displayName} externe URL fehlgeschlagen, nutze Backup`);
+                }
+            );
+        }
+
+        function updatePlanetTexture(textureKey, texture) {
+            switch(textureKey) {
+                case 'sun':
+                    if (planets.sun) {
+                        planets.sun.material.map = texture;
+                        planets.sun.material.needsUpdate = true;
+                    }
+                    break;
+                case 'earth_bump':
+                    if (planets.earth) {
+                        planets.earth.material.bumpMap = texture;
+                        planets.earth.material.bumpScale = 0.02;
+                        planets.earth.material.needsUpdate = true;
+                    }
+                    break;
+                case 'earth_specular':
+                    if (planets.earth) {
+                        planets.earth.material.specularMap = texture;
+                        planets.earth.material.needsUpdate = true;
+                    }
+                    break;
+                case 'earth_clouds':
+                    if (planets.earthClouds) {
+                        planets.earthClouds.material.map = texture;
+                        planets.earthClouds.material.needsUpdate = true;
+                    }
+                    break;
+                case 'venus_atmosphere':
+                    if (planets.venusAtmosphere) {
+                        planets.venusAtmosphere.material.map = texture;
+                        planets.venusAtmosphere.material.needsUpdate = true;
+                    }
+                    break;
+                case 'saturn_rings':
+                    if (planets.saturnRings) {
+                        planets.saturnRings.material.map = texture;
+                        planets.saturnRings.material.needsUpdate = true;
+                    }
+                    break;
+                default:
+                    if (planets[textureKey] && planets[textureKey].material) {
+                        planets[textureKey].material.map = texture;
+                        planets[textureKey].material.needsUpdate = true;
+                    }
+                    break;
+            }
+        }
+
+        // Initialisierung der Planeten muss VOR dem Laden der Texturen passieren
+        createPlanets();
+
+        // ⭐ LOKALE TEXTUREN laden
+        Object.keys(LOCAL_TEXTURES).forEach(textureKey => {
+            if (textureKey.includes('_')) {
+                loadLocalTexture(null, textureKey);
+            } else {
+                loadLocalTexture(textureKey);
+            }
+        });
+
+        // ⭐ EXTERNE TEXTUREN laden (Erde und Mond)
+        Object.keys(EXTERNAL_TEXTURES).forEach(textureKey => {
+            loadExternalTexture(textureKey);
+        });
+
+        // ⭐ SONNE mit Textur und Glow (hier nur erstellen, planets existiert bereits)
+        function createSun() {
+            planets.sun = new THREE.Mesh(
+                new THREE.SphereGeometry(PLANET_DATA.sun.radius, 64, 64),
+                new THREE.MeshBasicMaterial({ 
+                    map: planetTextures.sun,         // Sonnen-Textur
+                    emissive: 0xFFAA00,             // Orange Glow
+                    emissiveIntensity: 0.6          // Starkes Strahlen
+                })
+            );
+            scene.add(planets.sun);
+        }
+
+        // Orbit-Spur erstellen
+        function createOrbitTrail(planetName, distance, planetColor) {
+            const trailLength = Math.PI;
+            const segments = 64;
+            const points = [];
+            
+            for (let i = 0; i <= segments; i++) {
+                const angle = (i / segments) * trailLength;
+                const x = Math.cos(angle) * distance;
+                const z = Math.sin(angle) * distance;
+                points.push(new THREE.Vector3(x, 0, z));
+            }
+            
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({
+                color: planetColor,
+                linewidth: 3,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const trail = new THREE.Line(geometry, material);
+            scene.add(trail);
+            
+            return {
+                line: trail,
+                segments: segments,
+                trailLength: trailLength,
+                distance: distance
+            };
+        }
+
+        // Planeten erstellen
+        function createPlanets() {
+            // Zuerst die Sonne erstellen
+            createSun();
+            
+            const planetNames = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+            
+            planetNames.forEach(planetName => {
+                const data = PLANET_DATA[planetName];
+                
+                planets[planetName] = new THREE.Mesh(
+                    new THREE.SphereGeometry(data.radius, 32, 32),
+                    new THREE.MeshPhongMaterial({ 
+                        map: planetTextures[planetName],
+                        shininess: 20 
+                    })
+                );
+                planets[planetName].castShadow = true;
+                planets[planetName].receiveShadow = true;
+                planets[planetName].position.set(data.distance, 0, 0);
+                scene.add(planets[planetName]);
+                
+                orbitTrails[planetName] = createOrbitTrail(planetName, data.distance, data.color);
+            });
+            
+            // Erde spezielle Features
+            planets.earthClouds = new THREE.Mesh(
+                new THREE.SphereGeometry(PLANET_DATA.earth.radius * 1.01, 64, 64),
+                new THREE.MeshPhongMaterial({
+                    map: planetTextures.earth_clouds,
+                    transparent: true,
+                    opacity: 0.8,
+                    depthWrite: false
+                })
+            );
+            scene.add(planets.earthClouds);
+            
+            planets.earthAtmosphere = new THREE.Mesh(
+                new THREE.SphereGeometry(PLANET_DATA.earth.radius * 1.05, 64, 64),
+                new THREE.MeshPhongMaterial({
+                    color: 0x87CEEB,
+                    transparent: true,
+                    opacity: 0.1,
+                    side: THREE.BackSide
+                })
+            );
+            scene.add(planets.earthAtmosphere);
+            
+            // Mond
+            planets.moon = new THREE.Mesh(
+                new THREE.SphereGeometry(0.6, 32, 32),
+                new THREE.MeshPhongMaterial({ map: planetTextures.moon, shininess: 1 })
+            );
+            planets.moon.position.set(PLANET_DATA.earth.distance + 8, 0, 0);
+            planets.moon.castShadow = true;
+            planets.moon.receiveShadow = true;
+            scene.add(planets.moon);
+            
+            // Venus Atmosphäre
+            planets.venusAtmosphere = new THREE.Mesh(
+                new THREE.SphereGeometry(PLANET_DATA.venus.radius * 1.03, 32, 32),
+                new THREE.MeshPhongMaterial({
+                    map: planetTextures.venus_atmosphere,
+                    transparent: true,
+                    opacity: 0.7,
+                    depthWrite: false
+                })
+            );
+            scene.add(planets.venusAtmosphere);
+            
+            // ⭐ SATURN RINGE korrekt für PNG mit Mapping-Fix
+            const saturnRingGeometry = new THREE.RingGeometry(
+                PLANET_DATA.saturn.radius * 1.5, 
+                PLANET_DATA.saturn.radius * 2.5, 
+                64, 8  // Mehr radiale Segmente für besseres Mapping
+            );
+            
+            // ⭐ UV-Koordinaten für ringförmige Textur anpassen
+            const uvAttribute = saturnRingGeometry.attributes.uv;
+            for (let i = 0; i < uvAttribute.count; i++) {
+                const u = uvAttribute.getX(i);
+                const v = uvAttribute.getY(i);
+                
+                // Konvertiere zu polaren Koordinaten für ringförmige Textur
+                const angle = Math.atan2(v - 0.5, u - 0.5);
+                const radius = Math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2) * 2;
+                
+                // Neue UV-Koordinaten: U = Radius, V = konstant für Ring-Streifen
+                uvAttribute.setXY(i, radius, 0.5);
+            }
+            uvAttribute.needsUpdate = true;
+            
+            planets.saturnRings = new THREE.Mesh(
+                saturnRingGeometry,
+                new THREE.MeshBasicMaterial({
+                    map: planetTextures.saturn_rings,
+                    transparent: true,
+                    opacity: 0.9,
+                    side: THREE.DoubleSide,
+                    alphaTest: 0.1
+                })
+            );
+            planets.saturnRings.rotation.x = Math.PI / 2;
+            scene.add(planets.saturnRings);
+        }
+
+        // Orbit-Spur Update
+        function updateOrbitTrail(planetName, currentAngle) {
+            if (!orbitTrails[planetName] || !atmosphereSettings.orbitTrails) return;
+            
+            const trail = orbitTrails[planetName];
+            const trailStartAngle = currentAngle - trail.trailLength;
+            const points = [];
+            
+            for (let i = 0; i <= trail.segments; i++) {
+                const angle = trailStartAngle + (i / trail.segments) * trail.trailLength;
+                const x = Math.cos(angle) * trail.distance;
+                const z = Math.sin(angle) * trail.distance;
+                points.push(new THREE.Vector3(x, 0, z));
+            }
+            
+            trail.line.geometry.setFromPoints(points);
+            trail.line.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // Beleuchtung
+        const sunLight = new THREE.PointLight(0xFFFFFF, 2.5, 8000);
+        sunLight.castShadow = true;
+        scene.add(sunLight);
+
+        const ambientLight = new THREE.AmbientLight(0x404040, 0.05);
+        scene.add(ambientLight);
+
+        // Sterne
+        const starGeometry = new THREE.BufferGeometry();
+        const starVertices = [];
+        for (let i = 0; i < 15000; i++) {
+            const x = (Math.random() - 0.5) * 30000;
+            const y = (Math.random() - 0.5) * 30000;
+            const z = (Math.random() - 0.5) * 30000;
+            starVertices.push(x, y, z);
+        }
+        starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ 
+            color: 0xffffff, 
+            size: 1.2,
+            sizeAttenuation: false
+        }));
+        scene.add(stars);
+
+        // Toggle-Funktionen
+        function updateToggleButton(buttonId, isEnabled) {
+            const button = document.getElementById(buttonId);
+            if (isEnabled) {
+                button.className = 'toggle-btn enabled';
+                button.textContent = button.textContent.replace('AUS', 'EIN');
+            } else {
+                button.className = 'toggle-btn disabled';
+                button.textContent = button.textContent.replace('EIN', 'AUS');
+            }
+        }
+
+        window.toggleEarthClouds = function() {
+            atmosphereSettings.earthClouds = !atmosphereSettings.earthClouds;
+            if (planets.earthClouds) planets.earthClouds.visible = atmosphereSettings.earthClouds;
+            updateToggleButton('clouds-toggle', atmosphereSettings.earthClouds);
+        }
+
+        window.toggleVenusAtmosphere = function() {
+            atmosphereSettings.venusAtmosphere = !atmosphereSettings.venusAtmosphere;
+            if (planets.venusAtmosphere) planets.venusAtmosphere.visible = atmosphereSettings.venusAtmosphere;
+            updateToggleButton('venus-atmo-toggle', atmosphereSettings.venusAtmosphere);
+        }
+
+        window.toggleEarthAtmosphere = function() {
+            atmosphereSettings.earthAtmosphere = !atmosphereSettings.earthAtmosphere;
+            if (planets.earthAtmosphere) planets.earthAtmosphere.visible = atmosphereSettings.earthAtmosphere;
+            updateToggleButton('earth-atmo-toggle', atmosphereSettings.earthAtmosphere);
+        }
+
+        window.toggleRings = function() {
+            atmosphereSettings.rings = !atmosphereSettings.rings;
+            if (planets.saturnRings) planets.saturnRings.visible = atmosphereSettings.rings;
+            updateToggleButton('rings-toggle', atmosphereSettings.rings);
+        }
+
+        window.toggleOrbitTrails = function() {
+            atmosphereSettings.orbitTrails = !atmosphereSettings.orbitTrails;
+            
+            Object.values(orbitTrails).forEach(trail => {
+                trail.line.visible = atmosphereSettings.orbitTrails;
+            });
+            
+            updateToggleButton('orbits-toggle', atmosphereSettings.orbitTrails);
+            console.log(`Orbit-Spuren: ${atmosphereSettings.orbitTrails ? 'EIN' : 'AUS'}`);
+        }
+
+        // Kamera und Navigation
+        let cameraTarget = new THREE.Vector3(0, 0, 0);
+        let cameraDistance = 25;
+        let currentFocus = 'Erde';
+        let mouseX = 0, mouseY = 0, mousePressed = false;
+        let speedFactor = 1.0;
+        let isPaused = false;
+
+        const planetAngles = {
+            mercury: 0, venus: 0, earth: 0, mars: 0,
+            jupiter: 0, saturn: 0, uranus: 0, neptune: 0, moon: 0
+        };
+
+        // Fokus-Funktionen (vor createPlanets definieren)
+        window.focusOnEarth = function() {
+            if (planets.earth) {
+                cameraTarget.copy(planets.earth.position);
+                cameraDistance = 25;
+                currentFocus = 'Erde';
+                updateUI();
+            }
+        }
+
+        window.focusOnSun = function() { 
+            cameraTarget.set(0,0,0); 
+            cameraDistance = 100; 
+            currentFocus = 'Sonne'; 
+            updateUI(); 
+        }
+        
+        window.focusOnMercury = function() { 
+            if (planets.mercury) {
+                cameraTarget.copy(planets.mercury.position); 
+                cameraDistance = 12; 
+                currentFocus = 'Merkur'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnVenus = function() { 
+            if (planets.venus) {
+                cameraTarget.copy(planets.venus.position); 
+                cameraDistance = 18; 
+                currentFocus = 'Venus'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnMars = function() { 
+            if (planets.mars) {
+                cameraTarget.copy(planets.mars.position); 
+                cameraDistance = 18; 
+                currentFocus = 'Mars'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnJupiter = function() { 
+            if (planets.jupiter) {
+                cameraTarget.copy(planets.jupiter.position); 
+                cameraDistance = 60; 
+                currentFocus = 'Jupiter'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnSaturn = function() { 
+            if (planets.saturn) {
+                cameraTarget.copy(planets.saturn.position); 
+                cameraDistance = 70; 
+                currentFocus = 'Saturn'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnUranus = function() { 
+            if (planets.uranus) {
+                cameraTarget.copy(planets.uranus.position); 
+                cameraDistance = 45; 
+                currentFocus = 'Uranus'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnNeptune = function() { 
+            if (planets.neptune) {
+                cameraTarget.copy(planets.neptune.position); 
+                cameraDistance = 45; 
+                currentFocus = 'Neptun'; 
+                updateUI(); 
+            }
+        }
+        
+        window.focusOnMoon = function() { 
+            if (planets.moon) {
+                cameraTarget.copy(planets.moon.position); 
+                cameraDistance = 6; 
+                currentFocus = 'Mond'; 
+                updateUI(); 
+            }
+        }
+        
+        window.viewAll = function() { 
+            cameraTarget.set(0,0,0); 
+            cameraDistance = 2500; 
+            currentFocus = 'Übersicht'; 
+            updateUI(); 
+        }
+        
+        window.viewInner = function() { 
+            cameraTarget.set(0,0,0); 
+            cameraDistance = 350; 
+            currentFocus = 'Innere Planeten'; 
+            updateUI(); 
+        }
+        
+        window.viewOuter = function() { 
+            cameraTarget.set(0,0,0); 
+            cameraDistance = 1800; 
+            currentFocus = 'Äußere Planeten'; 
+            updateUI(); 
+        }
+
+        function updateUI() {
+            document.getElementById('current-focus').textContent = currentFocus;
+            document.getElementById('camera-distance').textContent = Math.round(cameraDistance);
+            document.getElementById('speed-factor').textContent = speedFactor.toFixed(1) + 'x';
+            
+            document.querySelectorAll('.planet-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.planet-btn').forEach(btn => {
+                const btnText = btn.textContent.toLowerCase();
+                const focusText = currentFocus.toLowerCase();
+                if (btnText.includes(focusText.split(' ')[0]) || 
+                    (focusText.includes('innere') && btnText.includes('innere')) ||
+                    (focusText.includes('äußere') && btnText.includes('äußere')) ||
+                    (focusText.includes('übersicht') && btnText.includes('übersicht'))) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // Event-Handler
+        document.addEventListener('keydown', (event) => {
+            switch(event.key.toLowerCase()) {
+                case 'r': window.toggleOrbitTrails(); break;
+                case ' ': isPaused = !isPaused; event.preventDefault(); break;
+                case '+': case '=': speedFactor = Math.min(speedFactor + 0.5, 10.0); updateUI(); break;
+                case '-': speedFactor = Math.max(speedFactor - 0.5, 0.1); updateUI(); break;
+                case 'c': window.toggleEarthClouds(); break;
+                case 'v': window.toggleVenusAtmosphere(); break;
+                case '1': window.focusOnSun(); break;
+                case '2': window.focusOnMercury(); break;
+                case '3': window.focusOnVenus(); break;
+                case '4': window.focusOnEarth(); break;
+                case '5': window.focusOnMars(); break;
+                case '6': window.focusOnJupiter(); break;
+                case '7': window.focusOnSaturn(); break;
+                case '8': window.focusOnUranus(); break;
+                case '9': window.focusOnNeptune(); break;
+                case '0': window.viewAll(); break;
+            }
+        });
+
+        document.addEventListener('mousedown', (e) => { mousePressed = true; mouseX = e.clientX; mouseY = e.clientY; });
+        document.addEventListener('mouseup', () => mousePressed = false);
+        
+        document.addEventListener('mousemove', (event) => {
+            if (mousePressed) {
+                const deltaX = event.clientX - mouseX;
+                const deltaY = event.clientY - mouseY;
+                
+                const spherical = new THREE.Spherical();
+                spherical.setFromVector3(camera.position.clone().sub(cameraTarget));
+                spherical.theta -= deltaX * 0.01;
+                spherical.phi += deltaY * 0.01;
+                spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi));
+                
+                camera.position.setFromSpherical(spherical).add(cameraTarget);
+                camera.lookAt(cameraTarget);
+                
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            }
+        });
+
+        document.addEventListener('wheel', (event) => {
+            cameraDistance += event.deltaY * 0.5;
+            cameraDistance = Math.max(3, Math.min(8000, cameraDistance));
+            updateUI();
+            
+            const direction = new THREE.Vector3();
+            direction.subVectors(camera.position, cameraTarget).normalize();
+            camera.position.copy(direction.multiplyScalar(cameraDistance).add(cameraTarget));
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Initialisierung
+        camera.position.set(PLANET_DATA.earth.distance, 5, 25);
+        camera.lookAt(PLANET_DATA.earth.distance, 0, 0);
+        cameraTarget.set(PLANET_DATA.earth.distance, 0, 0);
+        updateUI();
+
+        setTimeout(() => {
+            document.getElementById('loading-status').style.display = 'none';
+        }, 3000);
+
+        // Haupt-Animations-Schleife
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (!isPaused) {
+                // ⭐ Sonne mit Animation (wie GitHub-Projekt)
+                planets.sun.rotation.y += 0.005 * speedFactor;  // Langsamere Rotation für strahlende Sonne
+                
+                // Planeten bewegen und Orbit-Spuren aktualisieren
+                Object.keys(PLANET_DATA).forEach(planetName => {
+                    if (planetName !== 'sun' && planets[planetName]) {
+                        planetAngles[planetName] += PLANET_DATA[planetName].speed * speedFactor;
+                        const distance = PLANET_DATA[planetName].distance;
+                        
+                        planets[planetName].position.x = Math.cos(planetAngles[planetName]) * distance;
+                        planets[planetName].position.z = Math.sin(planetAngles[planetName]) * distance;
+                        
+                        updateOrbitTrail(planetName, planetAngles[planetName]);
+                        
+                        const rotationSpeed = {
+                            mercury: 0.005, venus: -0.002, earth: 0.01, mars: 0.01,
+                            jupiter: 0.05, saturn: 0.04, uranus: 0.03, neptune: 0.03
+                        };
+                        planets[planetName].rotation.y += (rotationSpeed[planetName] || 0.01) * speedFactor;
+                    }
+                });
+                
+                // Mond um die Erde
+                planetAngles.moon += 0.05 * speedFactor;
+                if (planets.moon && planets.earth) {
+                    planets.moon.position.x = planets.earth.position.x + Math.cos(planetAngles.moon) * 8;
+                    planets.moon.position.z = planets.earth.position.z + Math.sin(planetAngles.moon) * 8;
+                    planets.moon.position.y = Math.sin(planetAngles.moon * 0.1) * 0.5;
+                    planets.moon.rotation.y += 0.05 * speedFactor;
+                }
+                
+                // Begleitobjekte folgen ihren Planeten
+                if (planets.earthClouds && planets.earth && atmosphereSettings.earthClouds) {
+                    planets.earthClouds.position.copy(planets.earth.position);
+                    planets.earthClouds.rotation.y += 0.008 * speedFactor;
+                }
+                
+                if (planets.earthAtmosphere && planets.earth && atmosphereSettings.earthAtmosphere) {
+                    planets.earthAtmosphere.position.copy(planets.earth.position);
+                    planets.earthAtmosphere.rotation.y += 0.01 * speedFactor;
+                }
+                
+                if (planets.venusAtmosphere && planets.venus && atmosphereSettings.venusAtmosphere) {
+                    planets.venusAtmosphere.position.copy(planets.venus.position);
+                    planets.venusAtmosphere.rotation.y += 0.005 * speedFactor;
+                }
+                
+                if (planets.saturnRings && planets.saturn && atmosphereSettings.rings) {
+                    planets.saturnRings.position.copy(planets.saturn.position);
+                    planets.saturnRings.rotation.z += 0.002 * speedFactor;
+                }
+            }
+            
+            // Kamera-Fokus aktualisieren
+            const focusTargets = {
+                'Sonne': planets.sun, 'Merkur': planets.mercury, 'Venus': planets.venus,
+                'Erde': planets.earth, 'Mond': planets.moon, 'Mars': planets.mars,
+                'Jupiter': planets.jupiter, 'Saturn': planets.saturn, 
+                'Uranus': planets.uranus, 'Neptun': planets.neptune
+            };
+            
+            if (focusTargets[currentFocus]) {
+                cameraTarget.copy(focusTargets[currentFocus].position);
+            }
+            
+            stars.rotation.y += 0.0001 * speedFactor;
+            
+            camera.position.lerp(
+                new THREE.Vector3().subVectors(camera.position, cameraTarget)
+                    .normalize().multiplyScalar(cameraDistance).add(cameraTarget),
+                0.05
+            );
+            camera.lookAt(cameraTarget);
+            
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
